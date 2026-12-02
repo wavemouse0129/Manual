@@ -1,14 +1,31 @@
 :root {
-  --bg: #f4f5f7;
+  --bg: #f3f4f6;
   --surface: #ffffff;
-  --text: #18191c;
-  --muted: #666b75;
-  --line: #e2e5ea;
-  --accent: #1f5eff;
-  --accent-soft: #eef3ff;
-  --note-bg: #fff9db;
-  --note-line: #f0d45a;
-  --danger: #d93848;
+  --surface-sub: #f8f9fa;
+  --text: #1c1e21;
+  --muted: #5f6672;
+  --line: #dfe3e8;
+  --accent: #2c6e63;
+  --accent-hover: #235950;
+  --accent-soft: #e6f2ef;
+  --note-bg: #fdf6d8;
+  --note-line: #e3c85c;
+  --danger: #c93b4b;
+}
+
+body.dark-mode {
+  --bg: #121417;
+  --surface: #1b1e23;
+  --surface-sub: #22262d;
+  --text: #e6e9ef;
+  --muted: #9aa2b1;
+  --line: #2d323b;
+  --accent: #3b8c7e;
+  --accent-hover: #317569;
+  --accent-soft: #1d332f;
+  --note-bg: #332d18;
+  --note-line: #7a6622;
+  --danger: #d94c5c;
 }
 
 * {
@@ -23,6 +40,7 @@ body {
   color: var(--text);
   line-height: 1.5;
   font-size: 15px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .top-bar {
@@ -53,7 +71,7 @@ body {
 
 .btn-chip {
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-sub);
   color: var(--text);
   border-radius: 999px;
   padding: 6px 11px;
@@ -65,7 +83,7 @@ body {
 .sticky-notes-bar {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: #fafbfe;
+  background: var(--surface-sub);
 }
 
 .notes-bar-toggle {
@@ -156,7 +174,7 @@ body {
 .tab-btn {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--surface-sub);
   color: var(--text);
   border-radius: 8px;
   padding: 8px 14px;
@@ -169,7 +187,7 @@ body {
 .tab-btn.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: #ffffff;
 }
 
 .content-area {
@@ -192,7 +210,7 @@ body {
   justify-content: space-between;
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: #ffffff;
   border-radius: 10px;
   padding: 11px 14px;
   font-size: 14px;
@@ -202,12 +220,12 @@ body {
 }
 
 .part-trigger-btn.open {
-  background: #1444c7;
-  border-color: #1444c7;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .part-trigger-btn .chevron {
-  color: #fff;
+  color: #ffffff;
 }
 
 .part-body {
@@ -221,7 +239,7 @@ body {
 }
 
 .page-card {
-  background: #fbfcfd;
+  background: var(--surface-sub);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
@@ -249,7 +267,7 @@ body {
   align-items: center;
   justify-content: space-between;
   border: none;
-  background: #f8f9fb;
+  background: var(--surface-sub);
   padding: 10px 12px;
   font-size: 14px;
   font-weight: 700;
@@ -347,7 +365,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -380,7 +398,7 @@ body {
 .target-preview {
   margin: 10px 14px 0;
   padding: 8px 10px;
-  background: var(--bg);
+  background: var(--surface-sub);
   border-radius: 8px;
   font-size: 13px;
   white-space: pre-wrap;
@@ -409,6 +427,8 @@ body {
 .field-group textarea {
   width: 100%;
   border: 1px solid var(--line);
+  background: var(--surface-sub);
+  color: var(--text);
   border-radius: 8px;
   padding: 10px;
   font-size: 15px;
@@ -440,8 +460,8 @@ body {
   right: 2px;
   border: none;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.7);
-  color: #fff;
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffffff;
   font-size: 11px;
   padding: 2px 6px;
   cursor: pointer;
@@ -466,17 +486,17 @@ body {
 
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: #ffffff;
   margin-right: auto;
 }
 
 .btn-icon {
-  background: var(--bg);
+  background: var(--surface-sub);
   color: var(--text);
 }
 

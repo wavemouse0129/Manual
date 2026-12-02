@@ -1,7 +1,7 @@
 (function () {
   const DB_NAME = "ManualMobileDB";
   const DB_VERSION = 1;
-  const META_KEY = "manual_mobile_meta_v3";
+  const META_KEY = "manual_mobile_meta_v4";
 
   const muParts = [
     window.MANUAL_PART_1,
@@ -12,12 +12,13 @@
 
   let db = null;
   let state = {
-    activeCategoryId: "cat_mu",
+    activeCategoryId: null, // 처음 진입 시 최상위 카테고리만 보이도록 null
+    darkMode: false,
     notesBarOpen: false,
-    openParts: {}, // partId: boolean (기본 false = 접힘)
-    collapsedExtraSubs: {}, // subKey: boolean
-    customCategories: [], // { id, title, entries: [{ id, text, images: [imgId], createdAt }] }
-    annotations: {} // targetLineId: [{ id, text, images: [imgId], createdAt }]
+    openParts: {},
+    collapsedExtraSubs: {},
+    customCategories: [],
+    annotations: {}
   };
 
   let modalCtx = null;
@@ -77,7 +78,8 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         state = {
-          activeCategoryId: parsed.activeCategoryId || "cat_mu",
+          activeCategoryId: parsed.activeCategoryId || null,
+          darkMode: Boolean(parsed.darkMode),
           notesBarOpen: Boolean(parsed.notesBarOpen),
           openParts: parsed.openParts && typeof parsed.openParts === "object" ? parsed.openParts : {},
           collapsedExtraSubs: parsed.collapsedExtraSubs && typeof parsed.collapsedExtraSubs === "object" ? parsed.collapsedExtraSubs : {},
@@ -90,6 +92,14 @@
 
   function saveMeta() {
     localStorage.setItem(META_KEY, JSON.stringify(state));
+  }
+
+  function applyTheme() {
+    document.body.classList.toggle("dark-mode", Boolean(state.darkMode));
+    const btn = document.getElementById("btnToggleTheme");
+    if (btn) {
+      btn.textContent = state.darkMode ? "라이트 모드" : "다크모드";
+    }
   }
 
   function getAllCategories() {
@@ -183,9 +193,6 @@
     const tabsEl = document.getElementById("categoryTabs");
     tabsEl.innerHTML = "";
     const all = getAllCategories();
-    if (!all.some((c) => c.id === state.activeCategoryId) && all[0]) {
-      state.activeCategoryId = all[0].id;
-    }
 
     all.forEach((cat) => {
       const btn = document.createElement("button");
@@ -193,7 +200,7 @@
       btn.className = "tab-btn" + (cat.id === state.activeCategoryId ? " active" : "");
       btn.textContent = cat.title;
       btn.addEventListener("click", () => {
-        state.activeCategoryId = cat.id;
+        state.activeCategoryId = state.activeCategoryId === cat.id ? null : cat.id;
         saveMeta();
         render();
       });
@@ -308,6 +315,10 @@
   async function renderContent() {
     const area = document.getElementById("contentArea");
     area.innerHTML = "";
+
+    if (!state.activeCategoryId) {
+      return;
+    }
 
     const all = getAllCategories();
     const current = all.find((c) => c.id === state.activeCategoryId);
@@ -546,6 +557,11 @@
 
   function bindEvents() {
     document.getElementById("btnNewCategory").addEventListener("click", openNewCategoryModal);
+    document.getElementById("btnToggleTheme").addEventListener("click", () => {
+      state.darkMode = !state.darkMode;
+      saveMeta();
+      applyTheme();
+    });
     document.getElementById("btnCloseModal").addEventListener("click", closeModal);
     document.getElementById("modalBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "modalBackdrop") closeModal();
@@ -673,6 +689,7 @@
   }
 
   async function render() {
+    applyTheme();
     renderTabs();
     renderNotesBar();
     await renderContent();
