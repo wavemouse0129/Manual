@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Manual - Mobile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-row">
+      <h1 class="app-title">Manual</h1>
+      <div class="top-actions">
+        <button type="button" id="btnNewCategory" class="btn-chip">+ 새 카테고리</button>
+      </div>
+    </div>
+
+    <div class="sticky-notes-bar">
+      <button type="button" id="btnToggleNotesBar" class="notes-bar-toggle" aria-expanded="false">
+        <span>주석 바</span>
+        <span id="notesCountBadge" class="notes-count-badge">0</span>
+        <span id="notesBarChevron" class="chevron">▼</span>
+      </button>
+      <div id="notesBarPanel" class="notes-bar-panel hidden">
+        <div id="notesBarList" class="notes-bar-list"></div>
+      </div>
+    </div>
+
+    <nav id="categoryTabs" class="category-tabs" aria-label="카테고리"></nav>
+  </header>
+
+  <main id="contentArea" class="content-area"></main>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modalTitle">주석 추가</h3>
+        <button type="button" id="btnCloseModal" class="btn-icon">✕</button>
+      </div>
+      <div id="modalTargetPreview" class="target-preview"></div>
+      <form id="modalForm" class="modal-form">
+        <div id="categoryTitleGroup" class="field-group hidden">
+          <label for="newCategoryName">카테고리 이름</label>
+          <input type="text" id="newCategoryName" placeholder="카테고리 이름 입력" />
+        </div>
+        <div class="field-group">
+          <label for="freeTextInput">내용</label>
+          <textarea id="freeTextInput" rows="6" placeholder="내용을 입력하세요"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="imageAttachmentInput">이미지 첨부</label>
+          <input type="file" id="imageAttachmentInput" accept="image/*" multiple />
+          <div id="attachmentPreviewList" class="attachment-preview-list"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteItem" class="btn-danger hidden">삭제</button>
+          <button type="submit" class="btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="data-part1.js"></script>
+  <script src="data-part2.js"></script>
+  <script src="data-part3.js"></script>
+  <script src="data-extra.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
