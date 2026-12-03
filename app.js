@@ -10,9 +10,11 @@
     window.MANUAL_PART_4
   ].filter(Boolean);
 
+  const scPart = window.MANUAL_SC || null;
+
   let db = null;
   let state = {
-    activeCategoryId: null, // 처음 진입 시 최상위 카테고리만 보이도록 null
+    activeCategoryId: null,
     darkMode: false,
     notesBarOpen: false,
     openParts: {},
@@ -104,6 +106,9 @@
 
   function getAllCategories() {
     const base = [{ id: "cat_mu", title: "MU", type: "mu" }];
+    if (scPart) {
+      base.push({ id: "cat_sc", title: "SC", type: "sc" });
+    }
     const custom = state.customCategories.map((c) => ({
       id: c.id,
       title: c.title,
@@ -113,6 +118,10 @@
     return [...base, ...custom];
   }
 
+  function getAllBuiltInParts() {
+    return [...muParts, ...(scPart ? [scPart] : [])];
+  }
+
   function getExtraGroupKey(item) {
     const raw = (item.subTitle || item.text || "").trim();
     const match = raw.match(/^([a-zA-Z0-9]+)/);
@@ -120,7 +129,7 @@
   }
 
   function findPdfLineText(lineId) {
-    for (const part of muParts) {
+    for (const part of getAllBuiltInParts()) {
       for (const page of part.pages || []) {
         for (const item of page.items || []) {
           if (item.type === "line" && item.id === lineId) {
@@ -312,6 +321,28 @@
     }
   }
 
+  async function renderPagesInto(container, pages) {
+    for (const page of pages || []) {
+      const card = document.createElement("div");
+      card.className = "page-card";
+
+      const pLabel = document.createElement("div");
+      pLabel.className = "page-label";
+      pLabel.textContent = `P.${page.page}`;
+      card.appendChild(pLabel);
+
+      for (const item of page.items || []) {
+        if (item.type === "line") {
+          card.appendChild(await createLineAndNotesNodes(item));
+        } else if (item.type === "image") {
+          card.appendChild(createImageNode(item));
+        }
+      }
+
+      container.appendChild(card);
+    }
+  }
+
   async function renderContent() {
     const area = document.getElementById("contentArea");
     area.innerHTML = "";
@@ -352,30 +383,14 @@
           if (part.id === "part-4") {
             await renderExtraPartBody(part, body);
           } else {
-            for (const page of part.pages || []) {
-              const card = document.createElement("div");
-              card.className = "page-card";
-
-              const pLabel = document.createElement("div");
-              pLabel.className = "page-label";
-              pLabel.textContent = `P.${page.page}`;
-              card.appendChild(pLabel);
-
-              for (const item of page.items || []) {
-                if (item.type === "line") {
-                  card.appendChild(await createLineAndNotesNodes(item));
-                } else if (item.type === "image") {
-                  card.appendChild(createImageNode(item));
-                }
-              }
-
-              body.appendChild(card);
-            }
+            await renderPagesInto(body, part.pages);
           }
 
           btnGroup.appendChild(body);
         }
       }
+    } else if (current.type === "sc" && scPart) {
+      await renderPagesInto(area, scPart.pages);
     } else {
       const addBtn = document.createElement("button");
       addBtn.type = "button";
@@ -414,15 +429,19 @@
   }
 
   function jumpToTarget(targetId) {
-    for (const part of muParts) {
+    for (const part of getAllBuiltInParts()) {
       for (const page of part.pages || []) {
         for (const item of page.items || []) {
           if (item.id === targetId) {
-            state.activeCategoryId = "cat_mu";
-            state.openParts[part.id] = true;
-            if (part.id === "part-4") {
-              const groupName = getExtraGroupKey(item);
-              state.collapsedExtraSubs[`${part.id}_${groupName}`] = false;
+            if (part.id === "part-sc") {
+              state.activeCategoryId = "cat_sc";
+            } else {
+              state.activeCategoryId = "cat_mu";
+              state.openParts[part.id] = true;
+              if (part.id === "part-4") {
+                const groupName = getExtraGroupKey(item);
+                state.collapsedExtraSubs[`${part.id}_${groupName}`] = false;
+              }
             }
             saveMeta();
             render().then(() => {
