@@ -238,6 +238,8 @@
     return results;
   }
 
+  const collapsedSearchCats = {};
+
   function renderSearchUI() {
     const q = searchQuery.trim();
     const clearBtn = document.getElementById("btnClearSearch");
@@ -263,30 +265,64 @@
     }
 
     const posLabel = currentMatchIndex >= 0 ? `${currentMatchIndex + 1} / ${searchMatches.length}` : `${searchMatches.length}건`;
-    summaryEl.innerHTML = `<span>일치 페이지 ${searchMatches.length}곳 (${posLabel})</span><span>터치해서 이동</span>`;
+    summaryEl.innerHTML = `<span>일치 페이지 ${searchMatches.length}곳 (${posLabel})</span><span>대표 카테고리별 접기/펴기</span>`;
 
+    const groups = [];
+    const groupMap = new Map();
     searchMatches.forEach((m, idx) => {
-      const row = document.createElement("div");
-      row.className = "search-result-item" + (idx === currentMatchIndex ? " current" : "");
+      const catKey = m.topCategory || "기타";
+      if (!groupMap.has(catKey)) {
+        const g = { catKey, items: [] };
+        groupMap.set(catKey, g);
+        groups.push(g);
+      }
+      groupMap.get(catKey).items.push({ match: m, idx });
+    });
 
-      const loc = document.createElement("div");
-      loc.className = "search-result-loc";
-      const pageStr = m.pageNum ? ` · P.${m.pageNum}` : "";
-      const grpStr = m.groupName ? ` · [${m.groupName}]` : "";
-      loc.textContent = `[${m.topCategory}] ${m.partTitle}${grpStr}${pageStr}`;
+    groups.forEach((g) => {
+      const isCollapsed = Boolean(collapsedSearchCats[g.catKey]);
+      const box = document.createElement("div");
+      box.className = "search-cat-group";
 
-      const snip = document.createElement("div");
-      snip.className = "search-result-snippet";
-      snip.appendChild(buildHighlightedNodes(m.text, q));
-
-      row.appendChild(loc);
-      row.appendChild(snip);
-
-      row.addEventListener("click", () => {
-        selectSearchMatch(idx);
+      const hdr = document.createElement("button");
+      hdr.type = "button";
+      hdr.className = "search-cat-header";
+      hdr.innerHTML = `<span>${g.catKey} (${g.items.length}건)</span><span class="chevron">${isCollapsed ? "▼" : "▲"}</span>`;
+      hdr.addEventListener("click", () => {
+        collapsedSearchCats[g.catKey] = !isCollapsed;
+        renderSearchUI();
       });
 
-      listEl.appendChild(row);
+      const body = document.createElement("div");
+      body.className = "search-cat-body" + (isCollapsed ? " hidden" : "");
+
+      g.items.forEach(({ match: m, idx }) => {
+        const row = document.createElement("div");
+        row.className = "search-result-item" + (idx === currentMatchIndex ? " current" : "");
+
+        const loc = document.createElement("div");
+        loc.className = "search-result-loc";
+        const pageStr = m.pageNum ? ` · P.${m.pageNum}` : "";
+        const grpStr = m.groupName ? ` · [${m.groupName}]` : "";
+        loc.textContent = `${m.partTitle}${grpStr}${pageStr}`;
+
+        const snip = document.createElement("div");
+        snip.className = "search-result-snippet";
+        snip.appendChild(buildHighlightedNodes(m.text, q));
+
+        row.appendChild(loc);
+        row.appendChild(snip);
+
+        row.addEventListener("click", () => {
+          selectSearchMatch(idx);
+        });
+
+        body.appendChild(row);
+      });
+
+      box.appendChild(hdr);
+      box.appendChild(body);
+      listEl.appendChild(box);
     });
   }
 

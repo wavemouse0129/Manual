@@ -616,3 +616,66 @@ body {
 .hidden {
   display: none !important;
 }
+
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-sub: #f8f9fa;
+  --text: #1c1e21;
+  --muted: #5f6672;
+  --line: #dfe3e8;
+  --accent: #2c6e63;
+  --accent-hover: #235950;
+  --accent-soft: #e6f2ef;
+  --note-bg: #fdf6d8;
+  --note-line: #e3c85c;
+  --highlight-bg: #ffe999;
+  --highlight-text: #18191c;
+  --danger: #c93b4b;
+}
+
+body.dark-mode {
+  --bg: #121417;
+  --surface: #1b1e23;
+  --surface-sub: #22262d;
+  --text: #e6e9ef;
+  --muted: #9aa2b1;
+  --line: #2d323b;
+  --accent: #3b8c7e;
+  --accent-hover: #317569;
+  --accent-soft: #1d332f;
+  --note-bg: #332d18;
+  --note-line: #7a6622;
+  --highlight-bg: #7a5c12;
+  --highlight-text: #fff7d6;
+  --danger: #d94c5c;
+}
+
+.search-cat-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.search-cat-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  background: var(--surface-sub);
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.search-cat-body {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
