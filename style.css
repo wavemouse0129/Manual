@@ -10,6 +10,8 @@
   --accent-soft: #e6f2ef;
   --note-bg: #fdf6d8;
   --note-line: #e3c85c;
+  --highlight-bg: #ffe999;
+  --highlight-text: #18191c;
   --danger: #c93b4b;
 }
 
@@ -25,6 +27,8 @@ body.dark-mode {
   --accent-soft: #1d332f;
   --note-bg: #332d18;
   --note-line: #7a6622;
+  --highlight-bg: #7a5c12;
+  --highlight-text: #fff7d6;
   --danger: #d94c5c;
 }
 
@@ -78,6 +82,115 @@ body {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.search-bar-wrap {
+  padding: 4px 14px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--surface-sub);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.search-input:focus {
+  outline: 2px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-mini {
+  border: 1px solid var(--line);
+  background: var(--surface-sub);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-mini:active {
+  background: var(--accent-soft);
+}
+
+.search-results-panel {
+  margin-top: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-sub);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.search-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+
+.search-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-result-item {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.search-result-item.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.search-result-loc {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.search-result-snippet {
+  font-size: 13px;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.search-hit {
+  background: var(--highlight-bg);
+  color: var(--highlight-text);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
 }
 
 .sticky-notes-bar {

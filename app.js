@@ -1,7 +1,7 @@
 (function () {
   const DB_NAME = "ManualMobileDB";
   const DB_VERSION = 1;
-  const META_KEY = "manual_mobile_meta_v5";
+  const META_KEY = "manual_mobile_meta_v6";
 
   const muParts = [
     window.MANUAL_PART_1,
@@ -10,11 +10,14 @@
     window.MANUAL_PART_4
   ].filter(Boolean);
 
-  const scParts = Array.isArray(window.MANUAL_SC_PARTS)
-    ? window.MANUAL_SC_PARTS.filter(Boolean)
-    : window.MANUAL_SC
-    ? [window.MANUAL_SC]
-    : [];
+  const scParts = [
+    ...(Array.isArray(window.MANUAL_SC_PARTS)
+      ? window.MANUAL_SC_PARTS.filter(Boolean)
+      : window.MANUAL_SC
+      ? [window.MANUAL_SC]
+      : []),
+    ...(window.MANUAL_SC_EXTRA ? [window.MANUAL_SC_EXTRA] : [])
+  ];
 
   let db = null;
   let state = {
@@ -29,6 +32,9 @@
 
   let modalCtx = null;
   let draftImages = [];
+  let searchQuery = "";
+  let searchMatches = [];
+  let currentMatchIndex = -1;
 
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -126,23 +132,193 @@
     return [...muParts, ...scParts];
   }
 
+  function isExtraPart(partId) {
+    return partId === "part-4" || partId === "sc-part-extra";
+  }
+
+  function isScPart(partId) {
+    return partId.startsWith("sc-") || partId === "part-sc";
+  }
+
   function getExtraGroupKey(item) {
     const raw = (item.subTitle || item.text || "").trim();
     const match = raw.match(/^([a-zA-Z0-9]+)/);
     return match ? match[1].toUpperCase() : raw || "기타";
   }
 
-  function findPdfLineText(lineId) {
+  function findPdfLineMeta(lineId) {
     for (const part of getAllBuiltInParts()) {
       for (const page of part.pages || []) {
         for (const item of page.items || []) {
           if (item.type === "line" && item.id === lineId) {
-            return { partTitle: part.title, pageNum: page.page, text: item.text };
+            return { part, pageNum: page.page, text: item.text, item };
           }
         }
       }
     }
     return null;
+  }
+
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function buildHighlightedNodes(text, query) {
+    const frag = document.createDocumentFragment();
+    if (!query) {
+      frag.appendChild(document.createTextNode(text));
+      return frag;
+    }
+    const regex = new RegExp(`(${escapeRegExp(query)})`, "gi");
+    const parts = text.split(regex);
+    parts.forEach((chunk) => {
+      if (!chunk) return;
+      if (chunk.toLowerCase() === query.toLowerCase()) {
+        const span = document.createElement("span");
+        span.className = "search-hit";
+        span.textContent = chunk;
+        frag.appendChild(span);
+      } else {
+        frag.appendChild(document.createTextNode(chunk));
+      }
+    });
+    return frag;
+  }
+
+  function computeSearchMatches(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+
+    for (const part of getAllBuiltInParts()) {
+      const topLabel = isScPart(part.id) ? "SC" : "MU";
+      for (const page of part.pages || []) {
+        for (const item of page.items || []) {
+          const searchHaystack = [
+            item.text || "",
+            item.subTitle || "",
+            item.src || ""
+          ]
+            .join(" ")
+            .toLowerCase();
+
+          if (searchHaystack.includes(q)) {
+            const groupName = isExtraPart(part.id) ? getExtraGroupKey(item) : null;
+            results.push({
+              targetId: item.id,
+              topCategory: topLabel,
+              partId: part.id,
+              partTitle: part.title,
+              pageNum: page.page,
+              groupName,
+              text: item.text || item.subTitle || item.src || ""
+            });
+          }
+        }
+      }
+    }
+
+    (state.customCategories || []).forEach((cat) => {
+      (cat.entries || []).forEach((entry) => {
+        if ((entry.text || "").toLowerCase().includes(q)) {
+          results.push({
+            targetId: entry.id,
+            topCategory: cat.title,
+            partId: null,
+            partTitle: cat.title,
+            pageNum: null,
+            groupName: null,
+            customCategoryId: cat.id,
+            text: entry.text
+          });
+        }
+      });
+    });
+
+    return results;
+  }
+
+  function renderSearchUI() {
+    const q = searchQuery.trim();
+    const clearBtn = document.getElementById("btnClearSearch");
+    const panel = document.getElementById("searchResultsPanel");
+    const summaryEl = document.getElementById("searchSummary");
+    const listEl = document.getElementById("searchResultsList");
+
+    clearBtn.classList.toggle("hidden", q.length === 0);
+
+    if (!q) {
+      panel.classList.add("hidden");
+      listEl.innerHTML = "";
+      summaryEl.textContent = "";
+      return;
+    }
+
+    panel.classList.remove("hidden");
+    listEl.innerHTML = "";
+
+    if (searchMatches.length === 0) {
+      summaryEl.innerHTML = `<span>"${q}" 일치 결과 없음</span>`;
+      return;
+    }
+
+    const posLabel = currentMatchIndex >= 0 ? `${currentMatchIndex + 1} / ${searchMatches.length}` : `${searchMatches.length}건`;
+    summaryEl.innerHTML = `<span>일치 페이지 ${searchMatches.length}곳 (${posLabel})</span><span>터치해서 이동</span>`;
+
+    searchMatches.forEach((m, idx) => {
+      const row = document.createElement("div");
+      row.className = "search-result-item" + (idx === currentMatchIndex ? " current" : "");
+
+      const loc = document.createElement("div");
+      loc.className = "search-result-loc";
+      const pageStr = m.pageNum ? ` · P.${m.pageNum}` : "";
+      const grpStr = m.groupName ? ` · [${m.groupName}]` : "";
+      loc.textContent = `[${m.topCategory}] ${m.partTitle}${grpStr}${pageStr}`;
+
+      const snip = document.createElement("div");
+      snip.className = "search-result-snippet";
+      snip.appendChild(buildHighlightedNodes(m.text, q));
+
+      row.appendChild(loc);
+      row.appendChild(snip);
+
+      row.addEventListener("click", () => {
+        selectSearchMatch(idx);
+      });
+
+      listEl.appendChild(row);
+    });
+  }
+
+  function selectSearchMatch(idx) {
+    if (searchMatches.length === 0) return;
+    currentMatchIndex = ((idx % searchMatches.length) + searchMatches.length) % searchMatches.length;
+    const match = searchMatches[currentMatchIndex];
+    renderSearchUI();
+
+    if (match.customCategoryId) {
+      state.activeCategoryId = match.customCategoryId;
+      saveMeta();
+      render().then(() => {
+        const el = document.getElementById(match.targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("flash-target");
+          setTimeout(() => el.classList.remove("flash-target"), 1400);
+        }
+      });
+      return;
+    }
+
+    jumpToTarget(match.targetId);
+  }
+
+  function runSearch(val) {
+    searchQuery = val;
+    searchMatches = computeSearchMatches(searchQuery);
+    currentMatchIndex = searchMatches.length > 0 ? 0 : -1;
+    renderSearchUI();
+    renderContent();
   }
 
   function renderNotesBar() {
@@ -174,13 +350,13 @@
     }
 
     entries.forEach(({ targetId, note }) => {
-      const meta = findPdfLineText(targetId);
+      const meta = findPdfLineMeta(targetId);
       const item = document.createElement("div");
       item.className = "note-bar-item";
 
       const mEl = document.createElement("div");
       mEl.className = "note-bar-meta";
-      mEl.textContent = meta ? `${meta.partTitle} · P.${meta.pageNum}` : targetId;
+      mEl.textContent = meta ? `${meta.part.title} · P.${meta.pageNum}` : targetId;
 
       const qEl = document.createElement("div");
       qEl.className = "note-bar-quote";
@@ -227,7 +403,7 @@
     const lineEl = document.createElement("div");
     lineEl.className = "pdf-line" + (notes.length > 0 ? " has-note" : "");
     lineEl.id = item.id;
-    lineEl.textContent = item.text;
+    lineEl.appendChild(buildHighlightedNodes(item.text, searchQuery.trim()));
     lineEl.addEventListener("click", () => {
       openAnnotationModal(item.id, item.text);
     });
@@ -372,7 +548,7 @@
         body.className = "part-body";
         body.id = `body_${part.id}`;
 
-        if (part.id === "part-4") {
+        if (isExtraPart(part.id)) {
           await renderExtraPartBody(part, body);
         } else {
           await renderPagesInto(body, part.pages);
@@ -414,7 +590,7 @@
 
         const txt = document.createElement("div");
         txt.className = "custom-entry-text";
-        txt.textContent = entry.text;
+        txt.appendChild(buildHighlightedNodes(entry.text, searchQuery.trim()));
         box.appendChild(txt);
 
         const imgBox = document.createElement("div");
@@ -441,10 +617,9 @@
       for (const page of part.pages || []) {
         for (const item of page.items || []) {
           if (item.id === targetId) {
-            const isSc = part.id.startsWith("sc-") || part.id === "part-sc";
-            state.activeCategoryId = isSc ? "cat_sc" : "cat_mu";
+            state.activeCategoryId = isScPart(part.id) ? "cat_sc" : "cat_mu";
             state.openParts[part.id] = true;
-            if (part.id === "part-4") {
+            if (isExtraPart(part.id)) {
               const groupName = getExtraGroupKey(item);
               state.collapsedExtraSubs[`${part.id}_${groupName}`] = false;
             }
@@ -586,6 +761,30 @@
       saveMeta();
       applyTheme();
     });
+
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", (e) => {
+      runSearch(e.target.value);
+    });
+
+    document.getElementById("btnClearSearch").addEventListener("click", () => {
+      searchInput.value = "";
+      runSearch("");
+      searchInput.focus();
+    });
+
+    document.getElementById("btnPrevMatch").addEventListener("click", () => {
+      if (searchMatches.length > 0) {
+        selectSearchMatch(currentMatchIndex - 1);
+      }
+    });
+
+    document.getElementById("btnNextMatch").addEventListener("click", () => {
+      if (searchMatches.length > 0) {
+        selectSearchMatch(currentMatchIndex + 1);
+      }
+    });
+
     document.getElementById("btnCloseModal").addEventListener("click", closeModal);
     document.getElementById("modalBackdrop").addEventListener("click", (e) => {
       if (e.target.id === "modalBackdrop") closeModal();
@@ -716,6 +915,7 @@
     applyTheme();
     renderTabs();
     renderNotesBar();
+    renderSearchUI();
     await renderContent();
   }
 

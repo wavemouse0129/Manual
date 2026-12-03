@@ -16,6 +16,19 @@
       </div>
     </div>
 
+    <div class="search-bar-wrap">
+      <div class="search-input-row">
+        <input type="search" id="searchInput" class="search-input" placeholder="단어 검색 (예: TWOV, EB, WCH, GOV)" autocomplete="off" />
+        <button type="button" id="btnClearSearch" class="btn-mini hidden" aria-label="검색어 지우기">지우기</button>
+        <button type="button" id="btnPrevMatch" class="btn-mini" aria-label="이전 결과">▲</button>
+        <button type="button" id="btnNextMatch" class="btn-mini" aria-label="다음 결과">▼</button>
+      </div>
+      <div id="searchResultsPanel" class="search-results-panel hidden">
+        <div id="searchSummary" class="search-summary"></div>
+        <div id="searchResultsList" class="search-results-list"></div>
+      </div>
+    </div>
+
     <div class="sticky-notes-bar">
       <button type="button" id="btnToggleNotesBar" class="notes-bar-toggle" aria-expanded="false">
         <span>주석 바</span>
@@ -66,6 +79,7 @@
   <script src="data-part3.js"></script>
   <script src="data-extra.js"></script>
   <script src="data-sc.js"></script>
+  <script src="data-extra-sc.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
