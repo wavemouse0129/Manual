@@ -1,7 +1,7 @@
 (function () {
   const DB_NAME = "ManualMobileDB";
   const DB_VERSION = 1;
-  const META_KEY = "manual_mobile_meta_v4";
+  const META_KEY = "manual_mobile_meta_v5";
 
   const muParts = [
     window.MANUAL_PART_1,
@@ -10,7 +10,11 @@
     window.MANUAL_PART_4
   ].filter(Boolean);
 
-  const scPart = window.MANUAL_SC || null;
+  const scParts = Array.isArray(window.MANUAL_SC_PARTS)
+    ? window.MANUAL_SC_PARTS.filter(Boolean)
+    : window.MANUAL_SC
+    ? [window.MANUAL_SC]
+    : [];
 
   let db = null;
   let state = {
@@ -106,7 +110,7 @@
 
   function getAllCategories() {
     const base = [{ id: "cat_mu", title: "MU", type: "mu" }];
-    if (scPart) {
+    if (scParts.length > 0) {
       base.push({ id: "cat_sc", title: "SC", type: "sc" });
     }
     const custom = state.customCategories.map((c) => ({
@@ -119,7 +123,7 @@
   }
 
   function getAllBuiltInParts() {
-    return [...muParts, ...(scPart ? [scPart] : [])];
+    return [...muParts, ...scParts];
   }
 
   function getExtraGroupKey(item) {
@@ -343,6 +347,42 @@
     }
   }
 
+  async function renderPartsAccordion(area, partsList) {
+    const btnGroup = document.createElement("div");
+    btnGroup.className = "part-buttons-wrap";
+    area.appendChild(btnGroup);
+
+    for (const part of partsList) {
+      const isOpen = Boolean(state.openParts[part.id]);
+
+      const partBtn = document.createElement("button");
+      partBtn.type = "button";
+      partBtn.className = "part-trigger-btn" + (isOpen ? " open" : "");
+      partBtn.id = `btn_${part.id}`;
+      partBtn.innerHTML = `<span>${part.title}</span><span class="chevron">${isOpen ? "▲" : "▼"}</span>`;
+      partBtn.addEventListener("click", () => {
+        state.openParts[part.id] = !isOpen;
+        saveMeta();
+        render();
+      });
+      btnGroup.appendChild(partBtn);
+
+      if (isOpen) {
+        const body = document.createElement("div");
+        body.className = "part-body";
+        body.id = `body_${part.id}`;
+
+        if (part.id === "part-4") {
+          await renderExtraPartBody(part, body);
+        } else {
+          await renderPagesInto(body, part.pages);
+        }
+
+        btnGroup.appendChild(body);
+      }
+    }
+  }
+
   async function renderContent() {
     const area = document.getElementById("contentArea");
     area.innerHTML = "";
@@ -356,41 +396,9 @@
     if (!current) return;
 
     if (current.type === "mu") {
-      const btnGroup = document.createElement("div");
-      btnGroup.className = "part-buttons-wrap";
-      area.appendChild(btnGroup);
-
-      for (const part of muParts) {
-        const isOpen = Boolean(state.openParts[part.id]);
-
-        const partBtn = document.createElement("button");
-        partBtn.type = "button";
-        partBtn.className = "part-trigger-btn" + (isOpen ? " open" : "");
-        partBtn.id = `btn_${part.id}`;
-        partBtn.innerHTML = `<span>${part.title}</span><span class="chevron">${isOpen ? "▲" : "▼"}</span>`;
-        partBtn.addEventListener("click", () => {
-          state.openParts[part.id] = !isOpen;
-          saveMeta();
-          render();
-        });
-        btnGroup.appendChild(partBtn);
-
-        if (isOpen) {
-          const body = document.createElement("div");
-          body.className = "part-body";
-          body.id = `body_${part.id}`;
-
-          if (part.id === "part-4") {
-            await renderExtraPartBody(part, body);
-          } else {
-            await renderPagesInto(body, part.pages);
-          }
-
-          btnGroup.appendChild(body);
-        }
-      }
-    } else if (current.type === "sc" && scPart) {
-      await renderPagesInto(area, scPart.pages);
+      await renderPartsAccordion(area, muParts);
+    } else if (current.type === "sc") {
+      await renderPartsAccordion(area, scParts);
     } else {
       const addBtn = document.createElement("button");
       addBtn.type = "button";
@@ -433,15 +441,12 @@
       for (const page of part.pages || []) {
         for (const item of page.items || []) {
           if (item.id === targetId) {
-            if (part.id === "part-sc") {
-              state.activeCategoryId = "cat_sc";
-            } else {
-              state.activeCategoryId = "cat_mu";
-              state.openParts[part.id] = true;
-              if (part.id === "part-4") {
-                const groupName = getExtraGroupKey(item);
-                state.collapsedExtraSubs[`${part.id}_${groupName}`] = false;
-              }
+            const isSc = part.id.startsWith("sc-") || part.id === "part-sc";
+            state.activeCategoryId = isSc ? "cat_sc" : "cat_mu";
+            state.openParts[part.id] = true;
+            if (part.id === "part-4") {
+              const groupName = getExtraGroupKey(item);
+              state.collapsedExtraSubs[`${part.id}_${groupName}`] = false;
             }
             saveMeta();
             render().then(() => {
